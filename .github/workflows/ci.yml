@@ -26,11 +26,14 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+          cache-dependency-path: |
+            pom.xml
+            .github/maven-settings.xml
 
       - name: Test and verify
         run: |
           mvn --version
-          mvn -B clean verify
+          mvn -B --settings .github/maven-settings.xml clean verify
 
       - name: Reject embedded keystores
         shell: bash

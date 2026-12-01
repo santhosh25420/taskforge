@@ -29,7 +29,7 @@ The Docker image is handed from package to publish as a short-lived workflow art
 4. Under **Settings → Actions → Runners**, ensure the deployment runner is online and has the labels `self-hosted`, `linux`, and `taskforge-uat`.
 5. Keep pull-request jobs on GitHub-hosted runners. Runner labels route jobs; they are not a security boundary. Do not grant unrelated repositories or untrusted workflows access to the homelab deployment runner.
 
-CI uses the Maven installation included on the GitHub-hosted Ubuntu runner and logs its version before running the build with Java 17. The Maven wrapper pins Maven 3.9.11 for local builds. The test and deployment Docker daemons must support Linux containers and Docker Compose v2.
+CI uses the Maven installation included on the GitHub-hosted Ubuntu runner and logs its version before running the build with Java 17. CI resolves Maven Central dependencies through the [Google Cloud mirror settings](../.github/maven-settings.xml) to avoid rate limits on the default endpoint. The Maven wrapper pins Maven 3.9.11 for local builds. The test and deployment Docker daemons must support Linux containers and Docker Compose v2.
 
 ## Prepare the homelab runner
 
