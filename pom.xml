@@ -87,6 +87,19 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <!-- Private TLS material must never be embedded in the application JAR. -->
+                    <exclude>**/*.jks</exclude>
+                    <exclude>**/*.p12</exclude>
+                    <exclude>**/*.pk12</exclude>
+                    <exclude>**/*.pfx</exclude>
+                    <exclude>**/*.keystore</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

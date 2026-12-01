@@ -34,12 +34,12 @@ Repository inspection on 2026-09-19 found:
 | Backend | Java 17 target, Spring Boot 3.4.5, Maven, Spring MVC, JPA/Hibernate, validation and Actuator | Supported-version review, complete domain and security |
 | Persistence | PostgreSQL driver, Liquibase changelog, users, organisations, memberships and project entity | Issues, hierarchy, sprints, delivery metadata and incidents |
 | API | User create/read/update and organisation creation code | Complete authenticated product APIs |
-| Tests | Unit and MVC tests; PostgreSQL Testcontainers repository configuration | Release acceptance, concurrency, tenant, browser and recovery coverage |
+| Tests | Unit and MVC tests; PostgreSQL 17 Testcontainers repository configuration | Release acceptance, concurrency, tenant, browser and recovery coverage |
 | Frontend | No Angular application yet | Angular/TypeScript board and investigation screens |
-| Infrastructure | Dockerfile and private Compose stack for the API and PostgreSQL; local application configuration enables HTTPS | Verified server deployment, CI/CD, VPN, backups and observability |
+| Infrastructure | Dockerfiles, private Compose stack, Maven wrapper, GitHub Actions test/package pipeline and digest-pinned UAT deployment workflow | Verified server deployment, VPN, backups and observability |
 | Integrations | No deployment, telemetry or MCP implementation | GitHub/Actions, Grafana stack and MCP tools |
 
-These observations describe files, not passing release evidence. Testcontainers currently references PostgreSQL 13, while the Compose stack uses PostgreSQL 17; compatibility must be verified. No Maven wrapper or CI workflow is present yet.
+These observations describe files, not passing release evidence. Testcontainers and the Compose stack both use PostgreSQL 17. The workflows still need their first successful GitHub run and the deployment workflow requires a prepared, isolated homelab runner.
 
 ## Planned product
 
@@ -99,7 +99,7 @@ Point `taskforge.home.arpa` at the Windows host's current LAN IP in local DNS or
 
 For separate UAT and release instances, use distinct Compose project names, private environment files, ports and independently generated passwords, for example `docker compose -p tf-uat --env-file .env.uat up --build -d`. The project name scopes the database volume and network. Keep each environment file for future commands, and never use `down -v` unless intentionally destroying its database. See the [homelab platform runbook](docs/delivery/tf-009-container-platform-runbook.md) for host preparation and isolation checks.
 
-The image build skips tests; run the Maven test suite separately before deployment. Building and starting the stack, migration compatibility, restart behavior, backup/restore and security controls still need verification on the target host. Compose health checks report status but do not automatically restart an unhealthy container.
+The local image build skips tests; run the Maven test suite separately before deployment. CI tests the backend, packages the verified JAR, and smoke-tests the resulting image before publishing it. Building and starting the stack, migration compatibility, restart behavior, backup/restore and security controls still need verification on the target host. Compose health checks report status but do not automatically restart an unhealthy container.
 
 ## Develop the existing backend
 
@@ -107,33 +107,31 @@ Run commands from this directory, which contains pom.xml.
 
 Prerequisites:
 
-- A JDK compatible with the current Java 17 target and an installed Maven.
+- A JDK compatible with the current Java 17 target. The committed Maven wrapper downloads the pinned Maven version.
 - Docker for the PostgreSQL Testcontainers tests, including permission to download the configured image.
 - A reachable PostgreSQL database for application startup.
-- Locally configured database credentials and, when HTTPS is enabled, a usable PKCS12 keystore.
+- Locally configured database credentials.
 
 Inspect [application.properties](src/main/resources/application.properties) and [application-local.properties](src/main/resources/application-local.properties). Override configuration privately; do not copy committed credentials or certificate material into a server deployment.
 
 | Environment variable | Purpose |
 |---|---|
-| SPRING_DATASOURCE_URL | Your PostgreSQL JDBC URL |
-| SPRING_DATASOURCE_USERNAME | Database user |
-| SPRING_DATASOURCE_PASSWORD | Database password |
-| SERVER_SSL_KEY_STORE | Location of your keystore |
-| SERVER_SSL_KEY_STORE_PASSWORD | Keystore password |
-| SERVER_SSL_KEY_STORE_TYPE | PKCS12 for the current configuration |
+| DB_URL | Your PostgreSQL JDBC URL |
+| DB_USERNAME | Database user |
+| DB_PASSWORD | Database password |
+| SERVER_PORT | HTTP listen port |
 
-Set these through your shell, IDE or private configuration mechanism before starting. Both committed profiles enable HTTPS on port 8443. Liquibase runs migrations and Hibernate validates the schema; startup requires the configured database and TLS material.
+Set these through your shell, IDE or private configuration mechanism before starting. Both the default and `local` profiles currently use HTTP on port 8080. Liquibase runs migrations and Hibernate validates the schema.
 
 ~~~sh
-mvn test
-mvn package
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+./mvnw test
+./mvnw package
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ~~~
 
 The first two commands require Docker because the suite includes PostgreSQL tests. The startup command uses your separately configured application database, not a Testcontainers database. These are commands supported by the current Maven project, not a claim that they passed on this machine.
 
-After successful startup, inspect [local health](https://localhost:8443/actuator/health) using a client that trusts your local certificate. Existing APIs use the /taskforge prefix. There is currently no web board to open.
+After successful startup, inspect [local health](http://localhost:8080/actuator/health). Existing APIs use the /taskforge prefix. There is currently no web board to open.
 
 ## Delivery forecast
 
@@ -148,6 +146,7 @@ Every sprint lasts **14 calendar days**, with 4–5 focused hours per week. The 
 
 ## Documentation
 
+- [CI/CD runbook for the homelab runner](docs/CI-CD.md)
 - [Product charter and measurable goals](docs/product/product-charter.md)
 - [Release 1 scope](docs/product/release-1-scope.md), [Release 2 scope](docs/product/release-2-scope.md), [MCP v1 scope](docs/product/mcp-v1-scope.md)
 - [64-sprint roadmap and story cards](docs/delivery/sprint-roadmap.md)

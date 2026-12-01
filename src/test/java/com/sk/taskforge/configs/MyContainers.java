@@ -8,5 +8,5 @@ public interface MyContainers {
 
     @Container
     @ServiceConnection
-    PostgreSQLContainer<?> postgresqlContainer = new PostgreSQLContainer<>("postgres:13");
+    PostgreSQLContainer<?> postgresqlContainer = new PostgreSQLContainer<>("postgres:17-alpine");
 }
