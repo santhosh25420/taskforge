@@ -9,7 +9,7 @@ TaskForge uses GitHub-hosted runners for untrusted build work and the homelab se
 | Test backend | Pull request to, or push on, `master` | `ubuntu-24.04` | Maven tests, Liquibase/Testcontainers checks, and a JAR with no embedded keystore |
 | Package and smoke-test | Successful test | `ubuntu-24.04` | Runtime image starts successfully with a fresh PostgreSQL 17 database |
 | Publish immutable image | Successful package on a push to `master` | `ubuntu-24.04` | Tested image is pushed to GHCR and its digest is written to the run summary |
-| Deploy UAT | Successful publication on `master`, or manual redeployment | `[self-hosted, linux, taskforge-uat]` | Published digest is pulled, started, identity-checked, and readiness-checked |
+| Deploy UAT | Successful publication on `master`, or manual redeployment | `[self-hosted, linux, taskforge]` | Published digest is pulled, started, identity-checked, and readiness-checked |
 
 The implementation is in:
 
@@ -26,7 +26,7 @@ The Docker image is handed from package to publish as a short-lived workflow art
 1. Protect `master` under **Settings → Rules → Rulesets** or branch protection. Require the `Test backend` and `Package and smoke-test image` checks after their first successful pull request run.
 2. Under **Settings → Actions → General**, allow GitHub Actions to create packages. If the GHCR package already exists, grant this repository write access under the package's **Manage Actions access** settings.
 3. Create a GitHub environment named `uat` and restrict it to `master`. For unattended UAT deployment, leave required reviewers and wait timers disabled. Existing environment protection rules still apply and can pause the job. The deployment workflow has no repository or package token permissions.
-4. Under **Settings → Actions → Runners**, ensure the deployment runner is online and has the labels `self-hosted`, `linux`, and `taskforge-uat`.
+4. Under **Settings → Actions → Runners**, ensure the deployment runner is online and has the labels `self-hosted`, `linux`, and `taskforge`.
 5. Keep pull-request jobs on GitHub-hosted runners. Runner labels route jobs; they are not a security boundary. Do not grant unrelated repositories or untrusted workflows access to the homelab deployment runner.
 
 CI uses the Maven installation included on the GitHub-hosted Ubuntu runner and logs its version before running the build with Java 17. CI resolves Maven Central dependencies through the [Google Cloud mirror settings](../.github/maven-settings.xml) to avoid rate limits on the default endpoint. The Maven wrapper pins Maven 3.9.11 for local builds. The test and deployment Docker daemons must support Linux containers and Docker Compose v2.
