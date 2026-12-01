@@ -105,4 +105,4 @@ Never run `docker compose down -v` during an ordinary deployment or rollback; th
 
 ## Remaining one-time security work
 
-`src/main/resources/certificate.pk12` is still tracked from earlier local development. Maven now excludes PKCS12/JKS material from the JAR and CI rejects any embedded keystore, but the certificate should be considered exposed: replace it if it has ever protected anything important, remove it from the repository in a dedicated reviewed change, and keep its replacement outside the checkout. The `local` Spring profile now reads the private keystore path and password from environment variables.
+`src/main/resources/certificate.pk12` is still tracked from earlier local development, but the application no longer uses it and currently serves HTTP. Maven excludes PKCS12/JKS material from the JAR and CI rejects any embedded keystore. The certificate should still be considered exposed: replace it if it has ever protected anything important and remove it from the repository in a dedicated reviewed change.

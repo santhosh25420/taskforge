@@ -110,7 +110,7 @@ Prerequisites:
 - A JDK compatible with the current Java 17 target. The committed Maven wrapper downloads the pinned Maven version.
 - Docker for the PostgreSQL Testcontainers tests, including permission to download the configured image.
 - A reachable PostgreSQL database for application startup.
-- Locally configured database credentials and, when HTTPS is enabled, a usable PKCS12 keystore.
+- Locally configured database credentials.
 
 Inspect [application.properties](src/main/resources/application.properties) and [application-local.properties](src/main/resources/application-local.properties). Override configuration privately; do not copy committed credentials or certificate material into a server deployment.
 
@@ -119,13 +119,9 @@ Inspect [application.properties](src/main/resources/application.properties) and 
 | DB_URL | Your PostgreSQL JDBC URL |
 | DB_USERNAME | Database user |
 | DB_PASSWORD | Database password |
-| SERVER_PORT | HTTP/HTTPS listen port |
-| SERVER_SSL_ENABLED | Enable application-level TLS (`false` behind the homelab proxy) |
-| SERVER_SSL_KEY_STORE | Location of your keystore |
-| SERVER_SSL_KEY_STORE_PASSWORD | Keystore password |
-| SERVER_SSL_KEY_STORE_TYPE | PKCS12 for the current configuration |
+| SERVER_PORT | HTTP listen port |
 
-Set these through your shell, IDE or private configuration mechanism before starting. The default profile uses HTTP on port 8080 so a reverse proxy can terminate TLS. The `local` profile enables HTTPS on port 8443 and requires `SERVER_SSL_KEY_STORE` plus `SERVER_SSL_KEY_STORE_PASSWORD`; keep that keystore outside the repository. Liquibase runs migrations and Hibernate validates the schema.
+Set these through your shell, IDE or private configuration mechanism before starting. Both the default and `local` profiles currently use HTTP on port 8080. Liquibase runs migrations and Hibernate validates the schema.
 
 ~~~sh
 ./mvnw test
@@ -135,7 +131,7 @@ Set these through your shell, IDE or private configuration mechanism before star
 
 The first two commands require Docker because the suite includes PostgreSQL tests. The startup command uses your separately configured application database, not a Testcontainers database. These are commands supported by the current Maven project, not a claim that they passed on this machine.
 
-After successful startup, inspect [local health](https://localhost:8443/actuator/health) using a client that trusts your local certificate. Existing APIs use the /taskforge prefix. There is currently no web board to open.
+After successful startup, inspect [local health](http://localhost:8080/actuator/health). Existing APIs use the /taskforge prefix. There is currently no web board to open.
 
 ## Delivery forecast
 
@@ -150,7 +146,7 @@ Every sprint lasts **14 calendar days**, with 4–5 focused hours per week. The 
 
 ## Documentation
 
-- [CI/CD runbook for the homelab runner](CI-CD.md)
+- [CI/CD runbook for the homelab runner](docs/CI-CD.md)
 - [Product charter and measurable goals](docs/product/product-charter.md)
 - [Release 1 scope](docs/product/release-1-scope.md), [Release 2 scope](docs/product/release-2-scope.md), [MCP v1 scope](docs/product/mcp-v1-scope.md)
 - [64-sprint roadmap and story cards](docs/delivery/sprint-roadmap.md)
