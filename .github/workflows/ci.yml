@@ -28,7 +28,9 @@ jobs:
           cache: maven
 
       - name: Test and verify
-        run: ./mvnw -B clean verify
+        run: |
+          mvn --version
+          mvn -B clean verify
 
       - name: Reject embedded keystores
         shell: bash
