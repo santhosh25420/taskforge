@@ -129,6 +129,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - name: Download tested image
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -136,6 +138,7 @@ jobs:
           name: verified-image
 
       - name: Push image and record digest
+        id: push
         shell: bash
         env:
           GHCR_TOKEN: ${{ github.token }}
@@ -150,5 +153,15 @@ jobs:
           docker push "$tag" | tee "$RUNNER_TEMP/ghcr-push.log"
           digest=$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/ghcr-push.log" | tail -n 1)
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
           printf 'Commit: `%s`\n\nDeploy: `%s@%s`\n' \
             "$GITHUB_SHA" "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-uat:
+    name: Deploy to UAT
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    permissions: {}
+    uses: ./.github/workflows/deploy-uat.yml
+    with:
+      digest: ${{ needs.publish.outputs.digest }}

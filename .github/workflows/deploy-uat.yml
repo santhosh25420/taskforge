@@ -1,6 +1,12 @@
 name: Deploy TaskForge to UAT
 
 on:
+  workflow_call:
+    inputs:
+      digest:
+        description: sha256 digest published by the successful CI run
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       digest:

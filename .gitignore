@@ -5,6 +5,7 @@ target/
 .kotlin
 docs/*
 !docs/CI-CD.md
+!docs/CI-CD-CONCEPTS.md
 
 ### IntelliJ IDEA ###
 .idea/

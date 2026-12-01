@@ -39,7 +39,7 @@ Repository inspection on 2026-09-19 found:
 | Infrastructure | Dockerfiles, private Compose stack, Maven wrapper, GitHub Actions test/package pipeline and digest-pinned UAT deployment workflow | Verified server deployment, VPN, backups and observability |
 | Integrations | No deployment, telemetry or MCP implementation | GitHub/Actions, Grafana stack and MCP tools |
 
-These observations describe files, not passing release evidence. Testcontainers and the Compose stack both use PostgreSQL 17. The workflows still need their first successful GitHub run and the deployment workflow requires a prepared, isolated homelab runner.
+Testcontainers and the Compose stack both use PostgreSQL 17. Successful publication on `master` automatically triggers UAT deployment on a prepared, isolated homelab runner. Confirm the deployment job succeeds to establish that the image is running on the server.
 
 ## Planned product
 
@@ -147,6 +147,7 @@ Every sprint lasts **14 calendar days**, with 4–5 focused hours per week. The 
 ## Documentation
 
 - [CI/CD runbook for the homelab runner](docs/CI-CD.md)
+- [How the CI/CD pipeline works under the hood](docs/CI-CD-CONCEPTS.md)
 - [Product charter and measurable goals](docs/product/product-charter.md)
 - [Release 1 scope](docs/product/release-1-scope.md), [Release 2 scope](docs/product/release-2-scope.md), [MCP v1 scope](docs/product/mcp-v1-scope.md)
 - [64-sprint roadmap and story cards](docs/delivery/sprint-roadmap.md)
