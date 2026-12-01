@@ -1,0 +1,28 @@
+name: Deploy TaskForge to UAT
+
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: sha256 digest from a successful TaskForge CI run
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy UAT
+    if: github.ref == 'refs/heads/master'
+    runs-on: [self-hosted, linux, taskforge-uat]
+    environment: uat
+    timeout-minutes: 15
+    concurrency:
+      group: taskforge-uat
+      cancel-in-progress: false
+    steps:
+      - name: Deploy selected image digest
+        shell: bash
+        env:
+          IMAGE_DIGEST: ${{ inputs.digest }}
+        run: /opt/taskforge/bin/deploy.sh uat "$IMAGE_DIGEST"

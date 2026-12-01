@@ -1,0 +1,3 @@
+services:
+  app:
+    image: ${TASKFORGE_IMAGE:?Set TASKFORGE_IMAGE to an immutable image reference}
