@@ -9,7 +9,7 @@ TaskForge uses GitHub-hosted runners for untrusted build work and the homelab se
 | Test backend | Pull request to, or push on, `master` | `ubuntu-24.04` | Maven tests, Liquibase/Testcontainers checks, and a JAR with no embedded keystore |
 | Package and smoke-test | Successful test | `ubuntu-24.04` | Runtime image starts successfully with a fresh PostgreSQL 17 database |
 | Publish immutable image | Successful package on a push to `master` | `ubuntu-24.04` | Tested image is pushed to GHCR and its digest is written to the run summary |
-| Deploy UAT | Manual workflow run from `master` | `[self-hosted, linux, taskforge-uat]` | Requested digest is pulled, started, identity-checked, and readiness-checked |
+| Deploy UAT | Successful publication on `master`, or manual redeployment | `[self-hosted, linux, taskforge-uat]` | Published digest is pulled, started, identity-checked, and readiness-checked |
 
 The implementation is in:
 
@@ -25,7 +25,7 @@ The Docker image is handed from package to publish as a short-lived workflow art
 
 1. Protect `master` under **Settings → Rules → Rulesets** or branch protection. Require the `Test backend` and `Package and smoke-test image` checks after their first successful pull request run.
 2. Under **Settings → Actions → General**, allow GitHub Actions to create packages. If the GHCR package already exists, grant this repository write access under the package's **Manage Actions access** settings.
-3. Create a GitHub environment named `uat`. Restrict it to `master` and add any desired reviewer approval. The workflow has no repository or package token permissions.
+3. Create a GitHub environment named `uat` and restrict it to `master`. For unattended UAT deployment, leave required reviewers and wait timers disabled. Existing environment protection rules still apply and can pause the job. The deployment workflow has no repository or package token permissions.
 4. Under **Settings → Actions → Runners**, ensure the deployment runner is online and has the labels `self-hosted`, `linux`, and `taskforge-uat`.
 5. Keep pull-request jobs on GitHub-hosted runners. Runner labels route jobs; they are not a security boundary. Do not grant unrelated repositories or untrusted workflows access to the homelab deployment runner.
 
@@ -71,9 +71,11 @@ Install reviewed copies of the Compose and deployment files outside the runner c
 
 ## Verify CI and deploy UAT
 
-Open a pull request and confirm both test and package checks pass. After merging to `master`, open the successful **TaskForge CI** run and copy the `sha256:...` portion of the image reference from its summary.
+Open a pull request and confirm both test and package checks pass. After merging to `master`, **TaskForge CI** tests and packages the merged revision, publishes the image, and automatically calls **Deploy TaskForge to UAT** with the digest produced by that publish job. The run now continues through a deployment stage on the homelab runner. Pull-request runs stop after testing and packaging.
 
-Then open **Actions → Deploy TaskForge to UAT → Run workflow**, choose `master`, and enter that digest. The deployment job calls:
+The homelab must already have the installed deployment script, Compose files, private `.env`, PostgreSQL image, and any required GHCR login described above. A successful publish followed by a queued deployment usually means the runner is unavailable or an environment gate is waiting. Check the deployment job result to confirm the image reached UAT.
+
+For a manual redeployment or a compatible rollback, open **Actions → Deploy TaskForge to UAT → Run workflow**, choose `master`, and enter the full `sha256:...` digest from a successful publication. Both automatic and manual paths call:
 
 ```sh
 /opt/taskforge/bin/deploy.sh uat 'sha256:<64 hexadecimal characters>'
