@@ -103,3 +103,14 @@ databaseChangeLog:
               ALTER TABLE organisation_members DROP CONSTRAINT IF EXISTS uq_organisation_member;
               ALTER TABLE organisation_members ALTER COLUMN name DROP NOT NULL;
               ALTER TABLE organisation_members ALTER COLUMN role DROP NOT NULL;
+
+  - changeSet:
+      id: 008-create-tasks
+      author: taskforge
+      changes:
+        - sqlFile:
+            path: 008-create-tasks.sql
+            relativeToChangelogFile: true
+      rollback:
+        - dropTable:
+            tableName: tasks

@@ -1,5 +1,7 @@
 package com.sk.taskforge.user.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.UUID;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,4 +21,7 @@ public class UsersDto {
     @NotBlank(message = "Email should not be blank")
     @Email(message = "Should be a valid email")
     private String email;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private UUID id;
 }

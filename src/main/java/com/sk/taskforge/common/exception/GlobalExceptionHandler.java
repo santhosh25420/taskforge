@@ -45,9 +45,9 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
         }
 
-        @ExceptionHandler(UserNotFoundException.class)
+        @ExceptionHandler({UserNotFoundException.class, ResourceNotFoundException.class})
         public ResponseEntity<ErrorResponse> handleUserNotFoundException(HttpServletRequest request,
-                                                                     UserNotFoundException ex){
+                                                                     RuntimeException ex){
             log.warn(ex.getMessage());
             ErrorResponse errorResponse = ErrorResponse.of(
                     HttpStatus.NOT_FOUND,
@@ -59,10 +59,10 @@ public class GlobalExceptionHandler {
 
         @ExceptionHandler({UserAlreadyExistsException.class, DataIntegrityViolationException.class})
         public ResponseEntity<ErrorResponse> handleConflict(RuntimeException ex, HttpServletRequest request) {
-            log.warn("User update conflict: {}", ex.getMessage());
+            log.warn("Data conflict: {}", ex.getMessage());
             ErrorResponse errorResponse = ErrorResponse.of(
                     HttpStatus.CONFLICT,
-                    ex instanceof UserAlreadyExistsException ? ex.getMessage() : "Email is already in use",
+                    conflictMessage(ex),
                     request.getRequestURI()
             );
             return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
@@ -79,4 +79,21 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
         }
 
+        private String conflictMessage(RuntimeException ex) {
+            if (ex instanceof UserAlreadyExistsException) {
+                return ex.getMessage();
+            }
+            for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+                if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                        && violation.getConstraintName() != null) {
+                    return switch (violation.getConstraintName()) {
+                        case "uq_users_email" -> "Email is already in use";
+                        case "fk_project_org" -> "Operation conflicts with the project–organisation relationship";
+                        case "fk_task_project" -> "Operation conflicts with the task–project relationship";
+                        default -> "Operation conflicts with existing data";
+                    };
+                }
+            }
+            return "Operation conflicts with existing data";
+        }
 }

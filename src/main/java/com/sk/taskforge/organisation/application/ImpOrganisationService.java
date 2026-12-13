@@ -1,7 +1,7 @@
 package com.sk.taskforge.organisation.application;
 
-
 import com.sk.taskforge.common.exception.EmptyDataException;
+import com.sk.taskforge.common.exception.ResourceNotFoundException;
 import com.sk.taskforge.organisation.domain.Organisation;
 import com.sk.taskforge.organisation.domain.OrganisationMembers;
 import com.sk.taskforge.organisation.dto.OrganisationRequestDto;
@@ -19,6 +19,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -26,10 +27,10 @@ import java.util.UUID;
 @Service
 public class ImpOrganisationService implements IOrganisationService{
 
-    private IOrganisationRepository orgRepo;
-    private IOrganisationMemberRepository organisationMemberRepository;
-    private OrganisationMapper mapper;
-    private IUsersServices usersServices;
+    private final IOrganisationRepository orgRepo;
+    private final IOrganisationMemberRepository organisationMemberRepository;
+    private final OrganisationMapper mapper;
+    private final IUsersServices usersServices;
 
     public ImpOrganisationService(IOrganisationRepository repository,
                                   IOrganisationMemberRepository organisationMemberRepository,
@@ -48,28 +49,65 @@ public class ImpOrganisationService implements IOrganisationService{
             log.warn("Organisation Request Data is empty");
             throw new EmptyDataException("Organisation Details cannot be null pr empty");
         }
-        Users ownerData;
-        try{
-            ownerData = usersServices.getUsersEntityById(organisationRequestDto.getOwnerId());
-            Organisation savedOrganisation = orgRepo.save(mapper.toEntity(organisationRequestDto, ownerData));
-
-            OrganisationMembers ownerMember = OrganisationMembers.builder()
-                    .organisation(savedOrganisation)
-                    .user(ownerData)
-                    .name(ownerData.getName())
-                    .role("OWNER")
-                    .build();
-            organisationMemberRepository.save(ownerMember);
-
-            log.info("Saved organisation details: {}",savedOrganisation);
-            return mapper.toResponse(savedOrganisation);
-        }catch(UserNotFoundException ex){
-            log.warn("Owner doesn't exist with id: "+organisationRequestDto.getOwnerId());
-            throw new UserNotFoundException("Owner doesn't exist with id: "+organisationRequestDto.getOwnerId());
+        Users owner;
+        try {
+            owner = usersServices.getUsersEntityById(organisationRequestDto.getOwnerId());
+        } catch (UserNotFoundException ex) {
+            throw new UserNotFoundException("Owner doesn't exist with id: " + organisationRequestDto.getOwnerId());
         }
-        catch(DataIntegrityViolationException ex){
-            log.warn("Organisation with name : {} already exists", organisationRequestDto.getName());
-            throw new InvalidOrgNameException("Organisation with name : " + organisationRequestDto.getName() + " already exists");
+
+        Organisation organisation = save(mapper.toEntity(organisationRequestDto, owner));
+        OrganisationMembers membership = OrganisationMembers.builder()
+                .organisation(organisation)
+                .user(owner)
+                .name(owner.getName())
+                .role("OWNER")
+                .build();
+        organisationMemberRepository.save(membership);
+        return mapper.toResponse(organisation);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrganisationResponseDto> findAll() {
+        return orgRepo.findAll().stream().map(mapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OrganisationResponseDto findById(UUID id) {
+        return mapper.toResponse(find(id));
+    }
+
+    @Override
+    @Transactional
+    public OrganisationResponseDto rename(UUID id, String name) {
+        Organisation organisation = find(id);
+        organisation.setName(name);
+        return mapper.toResponse(save(organisation));
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID id) {
+        Organisation organisation = find(id);
+        organisationMemberRepository.deleteForOrganisation(id);
+        orgRepo.delete(organisation);
+    }
+
+    private Organisation save(Organisation organisation) {
+        try {
+            return orgRepo.saveAndFlush(organisation);
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getCause() instanceof ConstraintViolationException violation
+                    && "uk_organisation_name_owner_id".equalsIgnoreCase(violation.getConstraintName())) {
+                throw new InvalidOrgNameException("Organisation with name : " + organisation.getName() + " already exists");
+            }
+            throw ex;
         }
+    }
+
+    private Organisation find(UUID id) {
+        return orgRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Organisation", id));
     }
 }

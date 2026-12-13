@@ -31,9 +31,15 @@ Repository inspection on 2026-09-19 found:
 
 | Area | Present now | Planned |
 |---|---|---|
+<<<<<<< Updated upstream
 | Backend | Java 17 target, Spring Boot 3.4.5, Maven, Spring MVC, JPA/Hibernate, validation and Actuator | Supported-version review, complete domain and security |
 | Persistence | PostgreSQL driver, Liquibase changelog, users, organisations, memberships and project entity | Issues, hierarchy, sprints, delivery metadata and incidents |
 | API | User create/read/update and organisation creation code | Complete authenticated product APIs |
+=======
+| Backend | Java 25 target, Spring Boot 3.4.5, Maven, Spring MVC, JPA/Hibernate, validation and Actuator | Supported-version review, complete domain and security |
+| Persistence | PostgreSQL driver, Liquibase changelog, users, organisations, memberships, projects and tasks | Issues, hierarchy, sprints, delivery metadata and incidents |
+| API | User create/read/update and organisation, project and task CRUD | Complete authenticated product APIs |
+>>>>>>> Stashed changes
 | Tests | Unit and MVC tests; PostgreSQL 17 Testcontainers repository configuration | Release acceptance, concurrency, tenant, browser and recovery coverage |
 | Frontend | No Angular application yet | Angular/TypeScript board and investigation screens |
 | Infrastructure | Dockerfiles, private Compose stack, Maven wrapper, GitHub Actions test/package pipeline and digest-pinned UAT deployment workflow | Verified server deployment, VPN, backups and observability |
@@ -132,6 +138,30 @@ Set these through your shell, IDE or private configuration mechanism before star
 The first two commands require Docker because the suite includes PostgreSQL tests. The startup command uses your separately configured application database, not a Testcontainers database. These are commands supported by the current Maven project, not a claim that they passed on this machine.
 
 After successful startup, inspect [local health](http://localhost:8080/actuator/health). Existing APIs use the /taskforge prefix. There is currently no web board to open.
+
+### Work API
+
+All routes below use the `/taskforge` prefix and accept requests without login or authentication. Use `POST` to create and `GET` to list at the collection path. Append `/{id}` to read with `GET`, update with `PUT`, or delete with `DELETE`. Responses from create, read and update include the resource UUID.
+
+| Collection | Create body | Update body | Optional list filter |
+| --- | --- | --- | --- |
+| `/organisation` | `{"name":"Engineering","ownerId":"<user UUID>"}` | `{"name":"Product Engineering"}` | |
+| `/projects` | `{"title":"Website","organisationId":"<organisation UUID>"}` | Same fields as create | `?organisationId=<UUID>` |
+| `/tasks` | `{"title":"Publish homepage","projectId":"<project UUID>","description":"Review copy","status":"TODO"}` | Same fields as create | `?projectId=<UUID>` |
+
+To obtain an owner UUID, use `GET /taskforge/users/mail?email=<email>` and read the `id` field. To create an owner first, send `{"name":"Alex","email":"alex@example.com"}` to `POST /taskforge/users`. Renaming an organisation preserves its owner and memberships.
+
+A task accepts `TODO`, `IN_PROGRESS` or `DONE`. On both create and full replacement with `PUT`, omitting `status` sets it to `TODO` and omitting `description` sets it to null.
+
+Organisation creation returns `200`. Project and task creation return `201`. A successful delete returns `204`. Deleting a project with tasks or an organisation with projects returns `409`. Delete or move the children first.
+
+With the API running, exercise the full CRUD flow using Python 3. The default URL targets Docker Compose. For a local Spring Boot run, pass `--base-url http://127.0.0.1:8080/taskforge`.
+
+```sh
+python3 scripts/test-work-api.py
+```
+
+The script removes its test organisation, project and task. By default it creates or reuses one owner at `taskforge-api-test@example.invalid`. Pass `--owner-id <UUID>` to use an existing owner. A failed check exits with a nonzero status.
 
 ## Delivery forecast
 

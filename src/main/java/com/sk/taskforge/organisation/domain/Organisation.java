@@ -60,14 +60,15 @@ public class Organisation {
             this.id = UUID.randomUUID();
         }
         if(slug == null){
-            this.slug = Normalizer.normalize(this.name, Normalizer.Form.NFD)
+            String prefix = Normalizer.normalize(this.name, Normalizer.Form.NFD)
                     .replaceAll("\\p{M}", "")       // Remove accents
                     .toLowerCase(Locale.ROOT)
                     .replaceAll("[^a-z0-9\\s-]", "") // Remove special characters
                     .trim()
                     .replaceAll("\\s+", "-")        // Spaces to hyphens
-                    .replaceAll("-+", "-")
-                    + "-" + Objects.hash(this.id);
+                    .replaceAll("-+", "-");
+            String suffix = "-" + Objects.hash(this.id);
+            this.slug = prefix.substring(0, Math.min(prefix.length(), 250 - suffix.length())) + suffix;
 
         }
     }

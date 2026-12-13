@@ -42,6 +42,8 @@ public class OrganisationMapper {
             throw new EmptyDataException("organisation details cannot be null");
         }
         return OrganisationResponseDto.builder()
+                .id(organisation.getId())
+                .ownerId(organisation.getOwner().getId())
                 .name(organisation.getName())
                 .owner(organisation.getOwner().getName())
                 .build();
