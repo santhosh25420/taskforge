@@ -155,6 +155,14 @@ A task accepts `TODO`, `IN_PROGRESS` or `DONE`. On both create and full replacem
 
 Organisation creation returns `200`. Project and task creation return `201`. A successful delete returns `204`. Deleting a project with tasks or an organisation with projects returns `409`. Delete or move the children first.
 
+With the API running, exercise the full CRUD flow using Python 3. The default URL targets Docker Compose. For a local Spring Boot run, pass `--base-url http://127.0.0.1:8080/taskforge`.
+
+```sh
+python3 scripts/test-work-api.py
+```
+
+The script removes its test organisation, project and task. By default it creates or reuses one owner at `taskforge-api-test@example.invalid`. Pass `--owner-id <UUID>` to use an existing owner. A failed check exits with a nonzero status.
+
 ## Delivery forecast
 
 Every sprint lasts **14 calendar days**, with 4–5 focused hours per week. The initial forecast is **64 sprints / 128 weeks**; dates remain unset and estimates are revisited using actual progress.
