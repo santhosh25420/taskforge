@@ -12,6 +12,7 @@ import com.sk.taskforge.organisation.persistence.IOrganisationRepository;
 import com.sk.taskforge.user.application.IUsersServices;
 import com.sk.taskforge.user.domain.Users;
 import com.sk.taskforge.user.exception.UserNotFoundException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.UUID;
+import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -67,13 +69,13 @@ class ImpOrganisationServiceTest {
 
         when(usersServices.getUsersEntityById(ownerId)).thenReturn(owner);
         when(organisationMapper.toEntity(request, owner)).thenReturn(organisation);
-        when(organisationRepository.save(organisation)).thenReturn(organisation);
+        when(organisationRepository.saveAndFlush(organisation)).thenReturn(organisation);
         when(organisationMapper.toResponse(organisation)).thenReturn(expected);
 
         OrganisationResponseDto result = organisationService.addOrganisation(request);
 
         assertThat(result).isEqualTo(expected);
-        verify(organisationRepository).save(organisation);
+        verify(organisationRepository).saveAndFlush(organisation);
         ArgumentCaptor<OrganisationMembers> memberCaptor = ArgumentCaptor.forClass(OrganisationMembers.class);
         verify(organisationMemberRepository).save(memberCaptor.capture());
         OrganisationMembers ownerMember = memberCaptor.getValue();
@@ -106,8 +108,9 @@ class ImpOrganisationServiceTest {
         Organisation organisation = Organisation.builder().name("TaskForge").owner(owner).build();
         when(usersServices.getUsersEntityById(ownerId)).thenReturn(owner);
         when(organisationMapper.toEntity(request, owner)).thenReturn(organisation);
-        when(organisationRepository.save(organisation))
-                .thenThrow(new DataIntegrityViolationException("duplicate"));
+        when(organisationRepository.saveAndFlush(organisation))
+                .thenThrow(new DataIntegrityViolationException("duplicate",
+                        new ConstraintViolationException("duplicate", new SQLException(), "uk_organisation_name_owner_id")));
 
         assertThatThrownBy(() -> organisationService.addOrganisation(request))
                 .isInstanceOf(InvalidOrgNameException.class)

@@ -20,6 +20,7 @@ public class UsersMapper {
         }
         log.debug("Converting Users entity to UsersDto for email={}", users.getEmail());
         return UsersDto.builder()
+                .id(users.getId())
                 .name(users.getName())
                 .email(users.getEmail())
                 .build();
